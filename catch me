@@ -1,0 +1,276 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Jedi vs Darth Vader</title>
+    <style>
+        body {
+            background-color: #090a0f;
+            color: #ffe81f;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            height: 100vh;
+            margin: 0;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            touch-action: none;
+            overflow: hidden;
+        }
+        h1 { margin: 0 0 5px 0; font-size: 22px; letter-spacing: 2px; text-shadow: 0 0 10px #00d2ff; color: #fff; }
+        #bilgi { font-size: 16px; margin-bottom: 8px; color: #ffe81f; font-weight: bold; }
+        canvas {
+            border: 2px solid #00d2ff;
+            background: linear-gradient(to bottom, #0b0c10, #1f2833);
+            box-shadow: 0 0 25px rgba(0, 210, 255, 0.3);
+        }
+        #kontroller {
+            display: flex;
+            gap: 15px;
+            margin-top: 10px;
+        }
+        button {
+            background-color: #1f2833;
+            color: #00d2ff;
+            border: 2px solid #00d2ff;
+            padding: 10px 18px;
+            font-size: 14px;
+            font-weight: bold;
+            border-radius: 8px;
+            cursor: pointer;
+            user-select: none;
+        }
+        button:active { background-color: #00d2ff; color: #000; }
+        p { font-size: 12px; color: #aaa; margin-top: 6px; text-align: center; }
+    </style>
+</head>
+<body>
+    <h1>JEDI vs DARTH VADER</h1>
+    <div id="bilgi">Skor: <span id="skor">0</span> | Jedi Canı: <span id="can">5</span></div>
+    <canvas id="arena" width="360" height="460"></canvas>
+    
+    <div id="kontroller">
+        <button id="btnKilic">⚔️ Kılıç Savur</button>
+        <button id="btnGuc">⚡ Güç Dalgası</button>
+    </div>
+    <p>PC: Yön Tuşları + Boşluk (Kılıç) + Enter (Güç) | Mobil: Parmağını Kaydır + Butonlar</p>
+
+    <script>
+        const canvas = document.getElementById("arena");
+        const ctx = canvas.getContext("2d");
+        const skorEl = document.getElementById("skor");
+        const canEl = document.getElementById("can");
+
+        let skor = 0;
+        let can = 5;
+        let oyunBitti = false;
+
+        // Jedi (Oyuncu)
+        const jedi = {
+            x: canvas.width / 2 - 15,
+            y: canvas.height - 80,
+            w: 30,
+            h: 45,
+            hiz: 6,
+            kilicAktif: 0
+        };
+
+        let gucDalgalari = [];
+        let dusmanlar = [];
+        let dusmanAtislari = [];
+        let vader = null;
+        let sonVaderSkoru = 0;
+        let tuslar = {};
+
+        // Klavye Kontrolleri
+        document.addEventListener("keydown", e => {
+            tuslar[e.code] = true;
+            if (e.code === "Space" && !oyunBitti) kilicSavur();
+            if (e.code === "Enter" && !oyunBitti) gucAt();
+        });
+        document.addEventListener("keyup", e => tuslar[e.code] = false);
+
+        // Mobil ve Buton Kontrolleri
+        document.getElementById("btnKilic").addEventListener("touchstart", e => { e.preventDefault(); kilicSavur(); });
+        document.getElementById("btnKilic").addEventListener("click", kilicSavur);
+        document.getElementById("btnGuc").addEventListener("touchstart", e => { e.preventDefault(); gucAt(); });
+        document.getElementById("btnGuc").addEventListener("click", gucAt);
+
+        canvas.addEventListener("touchmove", e => {
+            e.preventDefault();
+            const rect = canvas.getBoundingClientRect();
+            const dokunusX = e.touches[0].clientX - rect.left;
+            jedi.x = Math.max(0, Math.min(canvas.width - jedi.w, dokunusX - jedi.w / 2));
+        }, { passive: false });
+
+        function kilicSavur() {
+            if (jedi.kilicAktif <= 0) jedi.kilicAktif = 12;
+        }
+
+        let sonGucZamani = 0;
+        function gucAt() {
+            const simdi = Date.now();
+            if (simdi - sonGucZamani > 450) {
+                gucDalgalari.push({ x: jedi.x + 5, y: jedi.y - 10, w: 20, h: 10, hiz: 7 });
+                sonGucZamani = simdi;
+            }
+        }
+
+        // Normal Sith Askerleri Oluşturma
+        setInterval(() => {
+            if (!oyunBitti && !vader) {
+                dusmanlar.push({
+                    x: Math.random() * (canvas.width - 30),
+                    y: -45,
+                    w: 30,
+                    h: 45,
+                    hiz: 2 + Math.random() * 1.5
+                });
+            }
+        }, 1200);
+
+        // Jedi Çizimi (Mavi Işın Kılıçlı)
+        function jediCiz() {
+            // Cübbe
+            ctx.fillStyle = "#8b5a2b";
+            ctx.fillRect(jedi.x, jedi.y + 12, jedi.w, jedi.h - 12);
+            // Baş ve Kapüşon
+            ctx.fillStyle = "#654321";
+            ctx.beginPath();
+            ctx.arc(jedi.x + jedi.w / 2, jedi.y + 10, 10, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.fillStyle = "#f1c27d";
+            ctx.beginPath();
+            ctx.arc(jedi.x + jedi.w / 2, jedi.y + 11, 6, 0, Math.PI * 2);
+            ctx.fill();
+
+            // Mavi Işın Kılıcı
+            ctx.shadowBlur = 15;
+            ctx.shadowColor = "#00d2ff";
+            ctx.strokeStyle = "#ffffff";
+            ctx.lineWidth = 4;
+            ctx.beginPath();
+            if (jedi.kilicAktif > 0) {
+                // Savurma animasyonu (Geniş yay)
+                ctx.arc(jedi.x + jedi.w / 2, jedi.y + 10, 42, Math.PI, 0);
+                jedi.kilicAktif--;
+            } else {
+                // Normal duruş
+                ctx.moveTo(jedi.x + jedi.w + 4, jedi.y + 25);
+                ctx.lineTo(jedi.x + jedi.w + 10, jedi.y - 12);
+            }
+            ctx.stroke();
+            ctx.strokeStyle = "#00d2ff";
+            ctx.lineWidth = 7;
+            ctx.stroke();
+            ctx.shadowBlur = 0;
+        }
+
+        // Sith Askeri Çizimi (Kırmızı Işın Kılıçlı)
+        function sithCiz(d) {
+            ctx.fillStyle = "#222";
+            ctx.fillRect(d.x, d.y + 12, d.w, d.h - 12);
+            ctx.fillStyle = "#111";
+            ctx.beginPath();
+            ctx.arc(d.x + d.w / 2, d.y + 10, 9, 0, Math.PI * 2);
+            ctx.fill();
+
+            // Kırmızı Işın Kılıcı
+            ctx.shadowBlur = 10;
+            ctx.shadowColor = "#ff0000";
+            ctx.strokeStyle = "#ff2a2a";
+            ctx.lineWidth = 4;
+            ctx.beginPath();
+            ctx.moveTo(d.x - 3, d.y + 20);
+            ctx.lineTo(d.x - 8, d.y + 50);
+            ctx.stroke();
+            ctx.shadowBlur = 0;
+        }
+
+        // Darth Vader Çizimi (Boss)
+        function vaderCiz(v) {
+            // Siyah Pelerin ve Zırh
+            ctx.fillStyle = "#000000";
+            ctx.fillRect(v.x - 5, v.y + 10, v.w + 10, v.h - 10);
+            
+            // İkonik Kask
+            ctx.fillStyle = "#1a1a1a";
+            ctx.beginPath();
+            ctx.arc(v.x + v.w / 2, v.y + 12, 14, 0, Math.PI * 2);
+            ctx.fill();
+            // Gözler
+            ctx.fillStyle = "#555";
+            ctx.fillRect(v.x + v.w / 2 - 8, v.y + 9, 6, 4);
+            ctx.fillRect(v.x + v.w / 2 + 2, v.y + 9, 6, 4);
+
+            // Göğüs Kontrol Paneli
+            ctx.fillStyle = "#ff0000";
+            ctx.fillRect(v.x + v.w / 2 - 4, v.y + 22, 3, 3);
+            ctx.fillStyle = "#00d2ff";
+            ctx.fillRect(v.x + v.w / 2 + 1, v.y + 22, 3, 3);
+
+            // Darth Vader Kırmızı Işın Kılıcı
+            ctx.shadowBlur = 18;
+            ctx.shadowColor = "#ff0000";
+            ctx.strokeStyle = "#ffffff";
+            ctx.lineWidth = 4;
+            ctx.beginPath();
+            ctx.moveTo(v.x - 6, v.y + 25);
+            ctx.lineTo(v.x - 20, v.y + 68);
+            ctx.stroke();
+            ctx.strokeStyle = "#ff0000";
+            ctx.lineWidth = 8;
+            ctx.stroke();
+            ctx.shadowBlur = 0;
+
+            // Can Barı
+            ctx.fillStyle = "#444";
+            ctx.fillRect(v.x, v.y - 12, v.w, 6);
+            ctx.fillStyle = "#ff0000";
+            ctx.fillRect(v.x, v.y - 12, (v.can / v.maxCan) * v.w, 6);
+        }
+
+        function guncelle() {
+            if (oyunBitti) return;
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+            // Arena Zemin Çizgileri (Ölüm Yıldızı Zemini)
+            ctx.strokeStyle = "rgba(0, 210, 255, 0.08)";
+            ctx.lineWidth = 1;
+            for (let i = 0; i < canvas.width; i += 40) {
+                ctx.beginPath(); ctx.moveTo(i, 0); ctx.lineTo(i, canvas.height); ctx.stroke();
+            }
+
+            // Jedi Hareketi
+            if (tuslar["ArrowLeft"] && jedi.x > 0) jedi.x -= jedi.hiz;
+            if (tuslar["ArrowRight"] && jedi.x < canvas.width - jedi.w) jedi.x += jedi.hiz;
+            jediCiz();
+
+            // Her 100 puanda Darth Vader Gelsin
+            if (skor > 0 && skor % 100 === 0 && !vader && sonVaderSkoru !== skor) {
+                sonVaderSkoru = skor;
+                vader = { x: canvas.width / 2 - 20, y: 40, w: 40, h: 55, hiz: 2.5, can: 10, maxCan: 10, atisSayac: 0 };
+            }
+
+            // Jedi Güç Dalgaları
+            ctx.fillStyle = "#00d2ff";
+            ctx.shadowBlur = 12;
+            ctx.shadowColor = "#00d2ff";
+            for (let i = gucDalgalari.length - 1; i >= 0; i--) {
+                let g = gucDalgalari[i];
+                g.y -= g.hiz;
+                ctx.fillRect(g.x, g.y, g.w, g.h);
+                if (g.y < 0) gucDalgalari.splice(i, 1);
+            }
+            ctx.shadowBlur = 0;
+
+            // Darth Vader Mantığı
+            if (vader) {
+                vader.x += vader.hiz;
+                if (vader.x <= 10 || vader.x + vader.w >= canvas.width - 10) vader.hiz *= -1;
+                vaderCiz(vader);
+
+                // Vader Saldırısı
+                vader.atisSayac++;
+                if (vader.atisSayac % 55 === 0) {
