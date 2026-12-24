@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+<title>Yıldız Savaşları - Hepsi Bir Arada</title>
+<style>
+  body{margin:0;background:#000;color:#ffe81f;font-family:Arial;text-align:center;overflow:hidden}
+  canvas{display:block;margin:0 auto;background:radial-gradient(#151515,#000);touch-action:none;cursor:none}
+  #menu{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;background:#000;z-index:10}
+  h1{font-size:42px;letter-spacing:3px;margin:0;text-shadow:0 0 20px #ffe81f}
+  button{font-size:22px;padding:16px 30px;background:#111;color:#ffe81f;border:2px solid #ffe81f;border-radius:12px;cursor:pointer;width:320px}
+  button:hover{background:#ffe81f;color:#000}
+  #info{position:fixed;top:10px;left:0;right:0;font-size:19px;font-weight:bold;pointer-events:none;text-shadow:2px 2px #000;z-index:5}
+  #back{position:fixed;bottom:12px;right:12px;width:auto;font-size:15px;padding:9px 14px;z-index:6;display:none}
+</style>
+</head>
+<body>
+
+<div id="menu">
+  <h1>YILDIZ<br>SAVAŞLARI</h1>
+  <button onclick="startGame('space')">🚀 UZAY SAVAŞI<br><small>Darth Vader Boss'lu</small></button>
+  <button onclick="startGame('saber')">⚔️ IŞIN KILICI DÜELLOSU<br><small>Fare / Parmak ile kılıcı savur</small></button>
+  <div style="color:#aaa">🔊 Sesi açmayı unutma</div>
+</div>
+
+<div id="info"></div>
+<button id="back" onclick="location.reload()">⬅ Menü</button>
+<canvas id="game"></canvas>
+
+<script>
+const canvas=document.getElementById("game"), ctx=canvas.getContext("2d"), info=document.getElementById("info");
+function resize(){canvas.width=innerWidth;canvas.height=innerHeight} resize(); addEventListener("resize",resize);
+
+// ---------- SES ----------
+let AC;
+function audio(){ if(!AC) AC=new (window.AudioContext||window.webkitAudioContext)(); if(AC.state=="suspended")AC.resume(); }
+function tone(f,d=0.15,type="square",v=0.12,slide=0){
+  if(!AC)return; let o=AC.createOscillator(),g=AC.createGain();
+  o.type=type;o.frequency.value=f;
+  if(slide)o.frequency.exponentialRampToValueAtTime(Math.max(30,f+slide),AC.currentTime+d);
+  g.gain.setValueAtTime(v,AC.currentTime);g.gain.exponentialRampToValueAtTime(0.001,AC.currentTime+d);
+  o.connect(g);g.connect(AC.destination);o.start();o.stop(AC.currentTime+d);
+}
+const sShoot=()=>tone(900,0.18,"sawtooth",0.06,-700);
+const sEnemyShoot=()=>tone(500,0.2,"sawtooth",0.05,-350);
+const sHit=()=>tone(160,0.25,"square",0.15,-100);
+const sBoom=()=>{tone(90,0.5,"sawtooth",0.2,-50);tone(55,0.6,"square",0.2,-20
